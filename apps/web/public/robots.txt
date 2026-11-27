@@ -1,0 +1,3 @@
+# WaveLive Web
+User-agent: *
+Allow: /

@@ -1,0 +1,52 @@
+# MediaMTX Configuration for WaveLive
+# Documentation: https://github.com/bluenviron/mediamtx
+
+###############################################
+# General settings
+logLevel: info
+logDestinations: [stdout]
+
+###############################################
+# Authentication settings
+authMethod: http
+authHTTPAddress: http://api:4000/api/streaming/webhook/auth
+
+###############################################
+# API settings
+api: yes
+apiAddress: :9997
+
+###############################################
+# RTMP settings
+rtmp: yes
+rtmpAddress: :1935
+
+###############################################
+# HLS settings
+hls: yes
+hlsAddress: :8888
+hlsAlwaysRemux: no
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsSegmentMaxSize: 50M
+hlsAllowOrigins: ['*']
+
+###############################################
+# RTSP settings
+rtsp: yes
+rtspAddress: :8554
+
+###############################################
+# WebRTC settings
+webrtc: no
+
+###############################################
+# SRT settings
+srt: no
+
+###############################################
+# Path settings
+paths:
+  all_others:

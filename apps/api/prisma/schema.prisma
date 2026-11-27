@@ -1,0 +1,248 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  LISTENER
+  ARTIST
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  DISABLED
+  SUSPENDED
+}
+
+enum BroadcastStatus {
+  CREATED
+  READY
+  LIVE
+  ENDED
+}
+
+enum SongRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PLAYED
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  username     String        @unique
+  displayName  String
+  passwordHash String
+  role         UserRole      @default(LISTENER)
+  status       AccountStatus @default(ACTIVE)
+  avatar       String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  artistProfile     ArtistProfile?
+  refreshTokens     RefreshToken[]
+  chatMessages      ChatMessage[]
+  songRequests      SongRequest[]
+  follows           Follow[]           @relation("follower")
+  listenerSessions  ListenerSession[]
+  moderationReports ModerationReport[] @relation("reporter")
+
+  @@index([email])
+  @@index([username])
+  @@index([role])
+  @@index([status])
+}
+
+model ArtistProfile {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  slug          String   @unique
+  displayName   String
+  bio           String?
+  avatar        String?
+  coverImage    String?
+  genres        String[] @default([])
+  socialLinks   Json     @default("{}")
+  followerCount Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  broadcasts       Broadcast[]
+  streamCredential StreamCredential?
+  followers        Follow[]          @relation("followed")
+
+  @@index([slug])
+  @@index([userId])
+}
+
+model StreamCredential {
+  id              String   @id @default(uuid())
+  artistProfileId String   @unique
+  streamKeyHash   String
+  streamPath      String   @unique
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  artistProfile ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+
+  @@index([streamPath])
+}
+
+model Broadcast {
+  id                String          @id @default(uuid())
+  title             String
+  description       String?
+  genre             String?
+  coverImage        String?
+  status            BroadcastStatus @default(CREATED)
+  streamPath        String?
+  listenerCount     Int             @default(0)
+  peakListenerCount Int             @default(0)
+  scheduledAt       DateTime?
+  startedAt         DateTime?
+  endedAt           DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  artistProfileId String
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+
+  chatMessages     ChatMessage[]
+  songRequests     SongRequest[]
+  listenerSessions ListenerSession[]
+  analytics        BroadcastAnalytics?
+
+  @@index([status])
+  @@index([artistProfileId])
+  @@index([createdAt])
+  @@index([genre])
+}
+
+model ChatMessage {
+  id          String   @id @default(uuid())
+  content     String
+  userId      String
+  broadcastId String
+  isDeleted   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  broadcast Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  reports   ModerationReport[]
+
+  @@index([broadcastId, createdAt])
+  @@index([userId])
+}
+
+model SongRequest {
+  id          String            @id @default(uuid())
+  songTitle   String
+  songArtist  String
+  link        String?
+  status      SongRequestStatus @default(PENDING)
+  userId      String
+  broadcastId String
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  broadcast Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+
+  @@index([broadcastId, status])
+  @@index([userId])
+}
+
+model Follow {
+  id              String   @id @default(uuid())
+  followerId      String
+  artistProfileId String
+  createdAt       DateTime @default(now())
+
+  follower      User          @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  artistProfile ArtistProfile @relation("followed", fields: [artistProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, artistProfileId])
+  @@index([followerId])
+  @@index([artistProfileId])
+}
+
+model ListenerSession {
+  id          String    @id @default(uuid())
+  userId      String?
+  sessionId   String
+  broadcastId String
+  joinedAt    DateTime  @default(now())
+  leftAt      DateTime?
+  duration    Int?
+
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  broadcast Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+
+  @@index([broadcastId])
+  @@index([userId])
+  @@index([sessionId])
+}
+
+model BroadcastAnalytics {
+  id                  String   @id @default(uuid())
+  broadcastId         String   @unique
+  totalListeners      Int      @default(0)
+  peakConcurrent      Int      @default(0)
+  totalDuration       Int      @default(0)
+  totalMessages       Int      @default(0)
+  totalSongRequests   Int      @default(0)
+  avgListenerDuration Float?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  broadcast Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+}
+
+model ModerationReport {
+  id            String       @id @default(uuid())
+  reason        String
+  status        ReportStatus @default(PENDING)
+  chatMessageId String
+  reporterId    String
+  resolvedBy    String?
+  resolvedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  chatMessage ChatMessage @relation(fields: [chatMessageId], references: [id], onDelete: Cascade)
+  reporter    User        @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([chatMessageId])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([userId])
+  @@index([expiresAt])
+}

@@ -1,0 +1,38 @@
+{
+  "name": "wave-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WaveLive — Live Music Broadcasting & Streaming Platform",
+  "scripts": {
+    "dev": "pnpm --parallel -r run dev",
+    "dev:web": "pnpm --filter @wave-live/web dev",
+    "dev:api": "pnpm --filter @wave-live/api dev",
+    "build": "pnpm -r run build",
+    "build:web": "pnpm --filter @wave-live/web build",
+    "build:api": "pnpm --filter @wave-live/api build",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "db:migrate": "pnpm --filter @wave-live/api prisma migrate dev",
+    "db:push": "pnpm --filter @wave-live/api prisma db push",
+    "db:seed": "pnpm --filter @wave-live/api prisma db seed",
+    "db:generate": "pnpm --filter @wave-live/api prisma generate",
+    "db:studio": "pnpm --filter @wave-live/api prisma studio",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down",
+    "docker:clean": "docker compose down -v --rmi local"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@prisma/client",
+      "@prisma/engines",
+      "bcrypt",
+      "prisma"
+    ]
+  }
+}
